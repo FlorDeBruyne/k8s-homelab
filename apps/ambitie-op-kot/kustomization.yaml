@@ -7,6 +7,8 @@ resources:
   - api-deployment.yaml
   - api-migration.yaml
   - application-database.yaml
+  - application-database-auth.sops.yaml
   - airflow-metadata-database.yaml
+  - airflow-metadata-database-auth.sops.yaml
   - airflow-repository.yaml
   - airflow-release.yaml

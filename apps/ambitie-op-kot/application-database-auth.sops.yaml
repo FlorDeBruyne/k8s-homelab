@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: ambitie-op-kot-database-auth
+    namespace: ambitie-op-kot
+type: kubernetes.io/basic-auth
+stringData:
+    username: ENC[AES256_GCM,data:V6O+vkJcXi4pzqHl5tw=,iv:NNN/1OgJ9jSiKBbqFkyBF2K8swap6DCANiXldQoize4=,tag:BMCZn8YlNbzGL/GNTdUl9Q==,type:str]
+    password: ENC[AES256_GCM,data:rZb8sshaBr8=,iv:SwmfDPUghqupE8PscNTl9aDvsTvLoIkq7Swo1Jy2Cdg=,tag:BTelBMX46TawZ953Bx+ITg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBzQjl4VGdRZEJhRG9QR3VL
+            NW5iODNBVFo4czBnYVBMUHgzc29wcE5QcFJjCkFQL21nbkNqTXdBOGgvdVpPcEJo
+            Rk5qditSOGJJVWRmTEVKRUhob05PcG8KLS0tIHc2ZDBOa1RVK1N3azF3RU8yUk9Y
+            SlFtY1Exa3FBN0M2Z0ZWZnB3blZNa3cKx/iRO05EYGtXnccf3NOBShFLctiFhPhv
+            jv28lmP5hPrkvmSTv8UMpTz6gqgsb+K4C1uAQRuB/awAxvri4hmcxg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mth59q66qy6rz92u4x4jfhngrq0m8t4sy9xtmrhjs3c8c3n2p3ws93qfq0
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-05T23:12:57Z"
+    mac: ENC[AES256_GCM,data:weLQbjC+pPKbGCy0QxL4dHKLFYSQtJ4TZGFieSlUghHinCRIZxT0LqD/U94r8AarPrL9XYxhSi31j7w3KBj1vsp+6EmRYwVromgEUiO2snBDI/RR/Tezv71/Oswukg/a6px2qoFJvc3jU5MBouFc6Vikf9hCaIHV8LOz8Mz2yUg=,iv:9JRL+0+PRfn3fmuW2qnXs884riXAK6aczQ652Kxv8cU=,tag:+Wl870/UL0gQXSCmuYdmMg==,type:str]
+    version: 3.13.3
