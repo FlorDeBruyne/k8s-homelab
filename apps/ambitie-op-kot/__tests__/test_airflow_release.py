@@ -1,0 +1,46 @@
+import json
+import subprocess
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+class AirflowReleaseTest(unittest.TestCase):
+    def test_given_flux_apps_when_rendered_then_airflow_uses_private_chart_configuration(self):
+        rendered = subprocess.run(
+            ["kubectl", "kustomize", "apps"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        converted = subprocess.run(
+            ["ruby", "-ryaml", "-rjson", "-e", "puts JSON.generate(YAML.load_stream(STDIN.read))"],
+            input=rendered.stdout,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        resources = json.loads(converted.stdout)
+
+        releases = [
+            item for item in resources
+            if item["kind"] == "HelmRelease"
+            and item["metadata"]["name"] == "airflow"
+            and item["metadata"].get("namespace") == "ambitie-op-kot"
+        ]
+
+        self.assertEqual(len(releases), 1)
+        release = releases[0]["spec"]
+        self.assertEqual(release["chart"]["spec"]["chart"], "airflow")
+        self.assertEqual(release["values"]["data"]["metadataSecretName"], "airflow-metadata-connection")
+        self.assertFalse(release["values"]["ingress"]["apiServer"]["enabled"])
+        self.assertFalse(release["values"]["createUserJob"]["enabled"])
+        self.assertEqual(release["values"]["executor"], "LocalExecutor")
+        self.assertEqual(release["values"]["airflowVersion"], "3.3.2")
+
+
+if __name__ == "__main__":
+    unittest.main()

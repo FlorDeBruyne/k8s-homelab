@@ -1,0 +1,16 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ambitie-op-kot-database
+  namespace: ambitie-op-kot
+spec:
+  instances: 1
+  storage:
+    storageClass: longhorn
+    size: 10Gi
+  bootstrap:
+    initdb:
+      database: ambitie_op_kot
+      owner: ambitie_op_kot
+      secret:
+        name: ambitie-op-kot-database-auth

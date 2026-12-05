@@ -1,0 +1,51 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: airflow
+  namespace: ambitie-op-kot
+spec:
+  interval: 30m
+  suspend: true
+  chart:
+    spec:
+      chart: airflow
+      version: 1.19.0
+      sourceRef:
+        kind: HelmRepository
+        name: apache-airflow
+        namespace: ambitie-op-kot
+  values:
+    airflowVersion: "3.3.2"
+    defaultAirflowRepository: ghcr.io/supavit-bv/ambitie-op-kot-airflow
+    defaultAirflowTag: required
+    executor: LocalExecutor
+    workers:
+      persistence:
+        size: 10Gi
+        storageClassName: longhorn
+    triggerer:
+      persistence:
+        size: 10Gi
+        storageClassName: longhorn
+    allowPodLaunching: false
+    postgresql:
+      enabled: false
+    data:
+      metadataSecretName: airflow-metadata-connection
+    fernetKeySecretName: airflow-fernet-key
+    jwtSecretName: airflow-jwt-secret
+    apiSecretKeySecretName: airflow-api-secret
+    ingress:
+      apiServer:
+        enabled: false
+    createUserJob:
+      enabled: false
+    config:
+      core:
+        load_examples: "False"
+        dags_are_paused_at_creation: "True"
+        default_timezone: Europe/Brussels
+    secret:
+      - envName: DATABASE_URL
+        secretName: airflow-application-database
+        secretKey: DATABASE_URL
