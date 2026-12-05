@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: airflow-metadata-database-auth
+    namespace: ambitie-op-kot
+type: kubernetes.io/basic-auth
+stringData:
+    username: ENC[AES256_GCM,data:dOgXqGIBVA==,iv:gl6rtapfE3KffnFOXJnhaJqwb4xYDV6qQXXad3PVAns=,tag:f/URa4EJpEzSZ8b1hwCPvQ==,type:str]
+    password: ENC[AES256_GCM,data:PVgAli9PmyI=,iv:k91usxB/XH1cy3zweFz30LyPgjxwhJrtJmt5NSubGxg=,tag:X+0bvqI88yInww4ZWynu4Q==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA0dmxnNDBxaDYxclpSV29J
+            a29LelBjdWNYaTB6QURpS25ONTJGU1JMK1hZClNwTDZ1SHJHK1VFcmQ2Z25MMGRj
+            emhnTUswa3dSYU9IbTJGK21YU3E3N1kKLS0tIDRCcVhlaWNpck9vT0k2U1QwcXh6
+            TnVjRGNISjg5NmpqRUwxclR1K3Rwdm8KBhRF3zPvWu/EIzJmzplACH9VwjI5Y7j+
+            AvyK1HPeY7yfLOKmoYTu+55CCa8nRT8npE7sJ/0ttiH4NtMbpYev4w==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mth59q66qy6rz92u4x4jfhngrq0m8t4sy9xtmrhjs3c8c3n2p3ws93qfq0
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-05T23:13:11Z"
+    mac: ENC[AES256_GCM,data:Rjl34M+hgQtIHSrKMxEHyrVVEpVcREFPiVqpSswrwE7ZTdUKzyCnpI71JGSGPfDZ19Rw1n3mYea0AJePkpj38nEaOt1JyHj+BjFciHSDJQTiCnS+i/NkOZAXj3nK1+11V/ASdrA9ZAGmH2/1JzTRsvabSSAphEhHCCVfHdEXnnM=,iv:WW9rynpb92Ompf142oBmJsc5RIQw9VXigLEKhTakBHE=,tag:fikYrD52up2nWMmXcYiVVg==,type:str]
+    version: 3.13.3
