@@ -6,3 +6,4 @@ resources:
   - odoo/
   - image-generation-pipeline/
   - localizer/
+  - ambitie-op-kot/

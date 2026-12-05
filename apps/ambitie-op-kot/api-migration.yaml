@@ -1,0 +1,18 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ambitie-op-kot-migration
+  namespace: ambitie-op-kot
+spec:
+  suspend: true
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migration
+          image: ghcr.io/supavit-bv/ambitie-op-kot-backend:required
+          command: ["alembic", "upgrade", "head"]
+          envFrom:
+            - secretRef:
+                name: ambitie-op-kot-api-config

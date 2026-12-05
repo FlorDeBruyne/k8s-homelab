@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ambitie-op-kot-api
+  namespace: ambitie-op-kot
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: ambitie-op-kot-api
+  template:
+    metadata:
+      labels:
+        app: ambitie-op-kot-api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/supavit-bv/ambitie-op-kot-backend:required
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          env:
+            - name: BACKEND_CORS_ORIGINS
+              value: '["https://jongondernemend.be"]'
+          envFrom:
+            - secretRef:
+                name: ambitie-op-kot-api-config
