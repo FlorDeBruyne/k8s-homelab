@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ambitie-op-kot-map-upload
+  namespace: ambitie-op-kot
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    fsGroup: 101
+    seccompProfile:
+      type: RuntimeDefault
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              app: ambitie-op-kot-map
+          topologyKey: kubernetes.io/hostname
+  containers:
+    - name: upload
+      image: nginxinc/nginx-unprivileged@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+      command: ["sleep", "3600"]
+      securityContext:
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+      volumeMounts:
+        - name: tiles
+          mountPath: /tiles
+  volumes:
+    - name: tiles
+      persistentVolumeClaim:
+        claimName: ambitie-op-kot-map
