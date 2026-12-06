@@ -5,6 +5,18 @@ metadata:
   namespace: ambitie-op-kot
 spec:
   instances: 1
+  managed:
+    roles:
+      - name: ambitie_scraper
+        ensure: present
+        login: true
+        superuser: false
+        createdb: false
+        createrole: false
+        replication: false
+        bypassrls: false
+        passwordSecret:
+          name: airflow-application-database
   storage:
     storageClass: longhorn
     size: 10Gi
