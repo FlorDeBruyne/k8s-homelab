@@ -4,7 +4,7 @@ metadata:
   name: ambitie-op-kot-api
   namespace: ambitie-op-kot
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: ambitie-op-kot-api

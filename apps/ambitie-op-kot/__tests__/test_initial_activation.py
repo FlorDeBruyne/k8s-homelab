@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class InitialActivationTest(unittest.TestCase):
-    def test_given_unconfigured_release_when_rendered_then_workloads_are_not_started(self):
+    def test_given_api_activation_when_rendered_then_one_api_replica_and_suspended_airflow_are_configured(self):
         rendered = subprocess.run(
             ["kubectl", "kustomize", "apps"],
             cwd=ROOT,
@@ -28,7 +28,7 @@ class InitialActivationTest(unittest.TestCase):
         deployment = next(item for item in resources if item["kind"] == "Deployment" and item["metadata"]["name"] == "ambitie-op-kot-api")
         release = next(item for item in resources if item["kind"] == "HelmRelease" and item["metadata"]["name"] == "airflow")
 
-        self.assertEqual(deployment["spec"]["replicas"], 0)
+        self.assertEqual(deployment["spec"]["replicas"], 1)
         self.assertTrue(release["spec"]["suspend"])
 
 
