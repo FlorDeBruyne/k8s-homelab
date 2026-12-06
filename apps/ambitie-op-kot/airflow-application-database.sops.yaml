@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: airflow-application-database
+    namespace: ambitie-op-kot
+type: Opaque
+stringData:
+    DATABASE_URL: ENC[AES256_GCM,data:NGsmjp4MYgC4+6UcA7yaF5vgPVa13riukx5Kq4tWTEwobKXebOVLHeP/Y6M/x50t2OhOr64CF1vgpimXv81zTI7cNZb5fYBNcs0lT7dIuNB2Xne5kIfRxclw39+s0fXSs0Bvepgzc8i+N8R5QPM27FKWJb7c9dPSw5TUjuv82sCo/ZHe,iv:qUxR7hd71u68FytALmHGytBzL5f7ToqBE4DZnmxRs/s=,tag:pLHbN8RgTNIARzLDgr0AWA==,type:str]
+    username: ENC[AES256_GCM,data:cPvKwMi1ww69e+Mb2AxB,iv:17YdhMRu6A2cKsPA6AKsywRWDXg24R2Mn+64eu754fI=,tag:jEs/2Mg07QuGOmCSZGwNaA==,type:str]
+    password: ENC[AES256_GCM,data:t154nvXqkFyPhUmd+fRgKLfUeSGOfvPkzyJcLx5Sm0vh+KKsHbXx3yp9GvBOU5YL,iv:WpVC9J8I9/YM3K7/b5UlNsU8/3KylVAkQLPG0TKkoHA=,tag:/FgwN71U6/0uo8axbuswOQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB6RElveXIvczgxb1pSZzJ3
+            OW1jRElKRk1WYVcxQmk3dXVSNWYvMEFjNjI0Ck9iOTAvWit2aGpQSTFPMmk3RmNw
+            Rng3WDZtWXB3aS92dDNwSGhlUFUwVkkKLS0tIHMrRzd3NkIxdTUwQ1dHbm1RdVFk
+            L3NqbytZVGFSREJoUHJ6TkFlL1pBT1EKuVX7iAbNij39NQcpnby8ZZk/aQswUHIh
+            ueHDLZLyW0uajkmUotIUEC/pxGprKGVw9gkMaZbtum3c+0E3cs/zpw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mth59q66qy6rz92u4x4jfhngrq0m8t4sy9xtmrhjs3c8c3n2p3ws93qfq0
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-06T16:19:09Z"
+    mac: ENC[AES256_GCM,data:mM4qC8Onl9a/yQv8lgfwJIoNVmq+3KkdQ+25585lVHnnqyUTk/+6k4HXKbaFHmNG9Ig0N53559AKpy4/di1db/ITsQNdwYgjaIedRo+WUmH4DnMN0xstP8BorgnEWdoNs3a6YZHYjml3szaSvL7WQhx3ouzOE7viTJs9SrOCJiY=,iv:gXJ2wjydBtsPIO5u4nBNNBU9xWZUv7c5IOUtL+stSAo=,tag:suVqdawOrrTSi3geOlisPA==,type:str]
+    version: 3.13.3

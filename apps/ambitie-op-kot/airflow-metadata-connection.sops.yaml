@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: airflow-metadata-connection
+    namespace: ambitie-op-kot
+type: Opaque
+stringData:
+    connection: ENC[AES256_GCM,data:gFp1cXqKUNk/QkhIrjUQ3LRbureVK/9bPjXKy7GX/7DIct8jaqMyO6beMBRM23dSAz1GOo3ohVfdxvfP18KjZ94Q2T43W7Q=,iv:4HddCwq0+fZlLV/YK39qnYYlVMBa4/TRhuvZi/rck8Q=,tag:zVQFOuvIPZRH6EIAx/rFmw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBCR3hSOXIva1lNaldqYi9X
+            b3A2Q0tHYUpmY1RDZHFVQjFMNzhLeEpZTGdNClRoVFlMc2N2WjB5SzRjQ2lKRGFa
+            VjB1L0lLU0hvVzRXbC9CZGNpWkc0Tm8KLS0tIEgrckdhQ2NmM2M0RnRETnRlUmsx
+            Mnk0WmVBMXdCYUM5OWErT1B1aWRyeGsKCMwHRW9l0TyYxPm6y+pr6MK9NOAiMqN0
+            TdS+vGSuSgcnlGIK6F4el+ibtLL9aWYYFHUhJwXNvEelkHVyGw7BVw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mth59q66qy6rz92u4x4jfhngrq0m8t4sy9xtmrhjs3c8c3n2p3ws93qfq0
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-06T16:19:09Z"
+    mac: ENC[AES256_GCM,data:COH8r29jJ6eqiLrsbfYGem+O6gvOmO3LZvBNovNIgilwQXqpfgkLhfu5LjizlvjgSXumi7sufgzEFMbIoVwmjDYDcXJoxaMNIdqPvP3L1FEkxBbzy3j9MmOItuG0exqcPQDEFwVMhzwYSKzNr0dPK+2Rj3AtSG+tWwU6zZkdXTU=,iv:AHqaML7s5NvPs4ALuun2mw/T2HkqwT5+lJujiKOvoEM=,tag:6pHxjIzSODLZ3tT6pGOmow==,type:str]
+    version: 3.13.3

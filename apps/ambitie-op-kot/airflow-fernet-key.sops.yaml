@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: airflow-fernet-key
+    namespace: ambitie-op-kot
+type: Opaque
+stringData:
+    fernet-key: ENC[AES256_GCM,data:qtMG7aadYikrd2o9tZpl4Gz+QvIIia5bzJ6PASoy5q3TZr7OhRftuXXOW1M=,iv:ygTShCtpcVezgZUHEvfTYSVxl0rDaWjX3cVZ9/ybVGY=,tag:HFgW2lREhu1pVF6BX+X4iQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAyaFcrcGNXNFY0RU8zNlk1
+            ekFnSkhXL0hSM0NQUUV2dC9RWVk0dDZocUJFCnhGVEIrZmZyanFoaWtRa1RoUC84
+            d05TUTJ6MEUvNlQwTHp0R2FSTWNlMXMKLS0tIGc5SFlxUDVEVXExZmJjZ3dCRlh6
+            eWNwZFZYVUVjdE5EZFg5UVF6eWRhQUUKL+i/jOafktL13f8pM3CiFPXgStCKCjNf
+            9E4dSUHQSvHYw2IZkvafEtQOju0D2BMZZWPkhXL0AUaVn0NoOmDFlA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mth59q66qy6rz92u4x4jfhngrq0m8t4sy9xtmrhjs3c8c3n2p3ws93qfq0
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-06T16:19:09Z"
+    mac: ENC[AES256_GCM,data:CgkbMjJJKIc5kA/WHmxnkG+AJTEV882JAgPcMnPYnb9J3iSVYZlN2jxoWBynvP/dt/VobKaOqqcHN5LUMM5372WRLhDQj4V1L0jkbmpHQLv3Kll9QFDs7vrilXvNRXtfBlz8VJtiQrVMbfPfxFFY2pynuFTPiqojPkUH7mFgFlk=,iv:NhLlgeZmBF8WLnyZNih52bpZbW0q5iIzMyNO2aZwrIc=,tag:esRpIpduPRok0ek0W3HYqg==,type:str]
+    version: 3.13.3
