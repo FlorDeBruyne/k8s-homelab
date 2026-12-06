@@ -8,6 +8,25 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class DatabaseAuthWiringTest(unittest.TestCase):
+    def test_given_airflow_secrets_when_kustomization_is_read_then_all_five_are_referenced(self):
+        expected = {
+            "airflow-metadata-connection.sops.yaml",
+            "airflow-application-database.sops.yaml",
+            "airflow-fernet-key.sops.yaml",
+            "airflow-jwt-secret.sops.yaml",
+            "airflow-api-secret.sops.yaml",
+        }
+
+        result = subprocess.run(
+            ["ruby", "-ryaml", "-rjson", "-e", 'puts JSON.generate(YAML.load_file(ARGV[0]).fetch("resources"))', "apps/ambitie-op-kot/kustomization.yaml"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(result.returncode, 0, "Kustomization could not be inspected")
+        self.assertTrue(expected.issubset(set(json.loads(result.stdout))))
+
     def test_given_flux_apps_when_rendered_then_both_database_auth_secrets_are_included(self):
         rendered = subprocess.run(
             ["kubectl", "kustomize", "apps"],

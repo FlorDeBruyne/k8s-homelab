@@ -12,5 +12,10 @@ resources:
   - application-database-auth.sops.yaml
   - airflow-metadata-database.yaml
   - airflow-metadata-database-auth.sops.yaml
+  - airflow-metadata-connection.sops.yaml
+  - airflow-application-database.sops.yaml
+  - airflow-fernet-key.sops.yaml
+  - airflow-jwt-secret.sops.yaml
+  - airflow-api-secret.sops.yaml
   - airflow-repository.yaml
   - airflow-release.yaml
