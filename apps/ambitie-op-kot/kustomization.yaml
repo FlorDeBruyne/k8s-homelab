@@ -6,6 +6,7 @@ resources:
   - api-service.yaml
   - api-deployment.yaml
   - api-migration.yaml
+  - api-config.sops.yaml
   - ghcr-pull-secret.sops.yaml
   - application-database.yaml
   - application-database-auth.sops.yaml
