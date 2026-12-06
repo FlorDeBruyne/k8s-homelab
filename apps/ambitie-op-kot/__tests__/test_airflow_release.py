@@ -35,7 +35,12 @@ class AirflowReleaseTest(unittest.TestCase):
         self.assertEqual(len(releases), 1)
         release = releases[0]["spec"]
         self.assertFalse(release["suspend"])
+        for action in ("install", "upgrade"):
+            with self.subTest(action=action):
+                self.assertTrue(release.get(action, {}).get("disableWait", False))
+                self.assertFalse(release.get(action, {}).get("disableHooks", False))
         self.assertEqual(release["chart"]["spec"]["chart"], "airflow")
+        self.assertTrue(release["values"].get("migrateDatabaseJob", {}).get("useHelmHooks", True))
         self.assertEqual(release["values"]["data"]["metadataSecretName"], "airflow-metadata-connection")
         self.assertFalse(release["values"]["ingress"]["apiServer"]["enabled"])
         self.assertFalse(release["values"]["createUserJob"]["enabled"])

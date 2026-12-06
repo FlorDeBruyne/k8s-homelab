@@ -6,6 +6,10 @@ metadata:
 spec:
   interval: 30m
   suspend: false
+  install:
+    disableWait: true
+  upgrade:
+    disableWait: true
   chart:
     spec:
       chart: airflow
