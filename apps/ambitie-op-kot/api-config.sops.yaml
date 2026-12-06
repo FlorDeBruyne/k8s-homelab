@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: ambitie-op-kot-api-config
+    namespace: ambitie-op-kot
+type: Opaque
+stringData:
+    DATABASE_URL: ENC[AES256_GCM,data:IHRzgJ/xi09kzWY0JglRPIMHcpagICCY5GGVGIS3MEJ84n8z8TcadagCpoDEHdc/Gf4WY3MbgSXsAh3nqaz/+gYsxi/7ZOqZGn4MWtJnWLnLlgwTIvPCCO/q5Q==,iv:NyS3t2HmCr4x+02TUYqU58mkmsAdAiJtBPh5vTaGABg=,tag:L/sMLfKGFMWDN55W0tpLjQ==,type:str]
+    CLERK_FRONTEND_API_URL: ENC[AES256_GCM,data:DyF5pCBYCKLod7Z9q6f8jEOGdIBOIcwZkOeO2krT/1B/ix+qCdBdxssHf0/Umw==,iv:BoU2gaJJdPsgaqv/7rs8GLvcCuoz4AbOUdK9TRmHVjU=,tag:bD+9x0+oA/chQ8qWuL9B0g==,type:str]
+    ENVIRONMENT: ENC[AES256_GCM,data:nLx3483i0Jt/Ow==,iv:ncGb1AnwMnz0T7tqB2l11/3SQ9g9rInsqie14Uez19M=,tag:o0BmOMduOX2mWrVtrpy7NA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBFSmRLM2hPcXdGbmRySlRv
+            TWpqc3NSQVY0RGFIb0p3TVBaWVZONGVUMFdrCkNiOTd5elo3SnZacjFiWk5WMXpN
+            UThYWmtkQlVnZUl4TU93bjl1a0Jud1UKLS0tIEJBUUtLMmxWbVJPMTBwQ2w4bGha
+            OWZuYk1FNWpNRFpIZW14SVdiOVRzZEkKw0Sai9WA7duBB1WZ9dXCv4prctWwMchI
+            T5dJiYgdZc+fxKIPodVYAPGu7uEcbSKKi+Z8oyp3FCmoSSBW8WEt9g==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mth59q66qy6rz92u4x4jfhngrq0m8t4sy9xtmrhjs3c8c3n2p3ws93qfq0
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-06T15:34:55Z"
+    mac: ENC[AES256_GCM,data:CU+KXO57Fqe8/ii6aO/KoYCfoLqx/38HxRxmDCs7SLTfwihC4BMpS8jFEDsXwTGOZc6jH9VgcNLulj7v3xC/gtQ7obX0lIJ01qh2yWLb/IcRfp1pHMDNKA6dFVOxQksgPIF9JBQ8Qn5mkC4CXl25Qhy8skdscRAWM+X78/bZeMU=,iv:1GHpXOf2Om5Ag9bJA5+/vXuQzYSgf+m92j7dYfL+T44=,tag:l1Z3L5PSffbYkMueMz6eMA==,type:str]
+    version: 3.13.3
