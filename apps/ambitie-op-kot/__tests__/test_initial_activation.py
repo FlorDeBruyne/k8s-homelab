@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 class InitialActivationTest(unittest.TestCase):
-    def test_given_api_activation_when_rendered_then_one_api_replica_and_suspended_airflow_are_configured(self):
+    def test_given_api_activation_when_rendered_then_one_api_replica_and_active_airflow_are_configured(self):
         rendered = subprocess.run(
             ["kubectl", "kustomize", "apps"],
             cwd=ROOT,
@@ -29,7 +29,7 @@ class InitialActivationTest(unittest.TestCase):
         release = next(item for item in resources if item["kind"] == "HelmRelease" and item["metadata"]["name"] == "airflow")
 
         self.assertEqual(deployment["spec"]["replicas"], 1)
-        self.assertTrue(release["spec"]["suspend"])
+        self.assertFalse(release["spec"]["suspend"])
 
 
 if __name__ == "__main__":
