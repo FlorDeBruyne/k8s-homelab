@@ -21,6 +21,12 @@ The Flux resources are not a validated production release. The API manifest requ
 
 The five Airflow runtime secret manifest paths are included in Kustomize. Inclusion does not validate their names, keys, values, encryption, or presence in the cluster. Review those separately through the approved secret process without exposing their contents.
 
+## Airflow release readiness
+
+The Airflow chart runs metadata migrations as a post-install and post-upgrade Helm hook. Flux skips waiting for workload readiness during both actions so that the hook can run while Airflow init containers wait for migrations. Helm still waits for the hook to complete, but a successful HelmRelease does not establish that the Airflow workloads are ready or healthy.
+
+After an install or upgrade, inspect `kubectl -n ambitie-op-kot describe helmrelease airflow` for the action and hook result, then check `kubectl -n ambitie-op-kot get deployments,statefulsets,pods` and investigate any unready workloads. A successful migration hook Job is deleted by the chart, so its absence from `kubectl get jobs` does not prove that it failed to run. If the hook fails, inspect the Job and its pod logs without exposing credentials. Verify the API server and scheduler independently before using Airflow.
+
 ## Scraper database role
 
 The two scraper loaders at published backend revision `326ec6742773b2205cba141280ceb279ab17b37e` read and insert or update `events`, `hotspots`, and `hotspot_sources`. They do not delete records or migrate the schema. Their source and relevant migration blobs were compared with that GitHub revision. Reassess grants for each new image and verify the actual migrated schema before applying them.
