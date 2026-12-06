@@ -34,10 +34,15 @@ class AirflowReleaseTest(unittest.TestCase):
 
         self.assertEqual(len(releases), 1)
         release = releases[0]["spec"]
+        self.assertFalse(release["suspend"])
         self.assertEqual(release["chart"]["spec"]["chart"], "airflow")
         self.assertEqual(release["values"]["data"]["metadataSecretName"], "airflow-metadata-connection")
         self.assertFalse(release["values"]["ingress"]["apiServer"]["enabled"])
         self.assertFalse(release["values"]["createUserJob"]["enabled"])
+        core = release["values"]["config"]["core"]
+        self.assertEqual(core["dags_are_paused_at_creation"], "True")
+        self.assertNotIn("auth_manager", core)
+        self.assertNotIn("simple_auth_manager_all_admins", core)
         self.assertEqual(release["values"]["executor"], "LocalExecutor")
         self.assertEqual(release["values"]["airflowVersion"], "3.3.2")
 

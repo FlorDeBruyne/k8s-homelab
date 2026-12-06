@@ -1,6 +1,6 @@
 # Ambitie op Kot deployment
 
-The Flux resources are not a validated production release. The API manifest requests one replica; the Airflow Helm release and application migration job are suspended. Applying the manifests can create or change the namespace, API workload, ingress, Helm repository, and both database resources. Do not apply until their effect on existing workloads, routing, and storage has been reviewed. The Airflow chart decision is recorded in [ADR-0001](../adrs/0001-deploy-airflow-with-official-helm-chart.md).
+The Flux resources are not a validated production release. The API manifest requests one replica; the Airflow Helm release is configured for reconciliation and the application migration job is suspended. Applying the manifests can create or change the namespace, API workload, ingress, Helm repository, and both database resources, and can install Airflow and run its metadata migration. Do not apply until their effect on existing workloads, routing, and storage has been reviewed. The Airflow chart decision is recorded in [ADR-0001](../adrs/0001-deploy-airflow-with-official-helm-chart.md).
 
 ## Required inputs
 
@@ -17,7 +17,7 @@ The Flux resources are not a validated production release. The API manifest requ
   - `airflow-fernet-key`: `fernet-key`; `airflow-jwt-secret`: `jwt-secret`; `airflow-api-secret`: `api-secret-key`. Generate independent strong secrets using approved secret handling, and retain the Fernet key securely for recovery.
 - Select and test a backup and restore policy for both databases. Both clusters use a single instance and have no backup configuration in these manifests.
 - Helm 3.19.4 rendered Airflow chart 1.19.0 with the configured values and the pinned Airflow image digest, including the DAG processor, scheduler, API server, migration job, secret references, and separate 10 GiB Longhorn log claims for scheduler and triggerer. Runtime compatibility with the custom Airflow 3.3.2 image and cluster execution remain unverified.
-- Confirm authentication and network controls for any future Airflow access. No public Airflow ingress is configured; do not enable unauthenticated all-admin access. The chart's default user-creation job is disabled.
+- Airflow chart 1.19.0 configures FAB authentication by default, and the pinned image has been checked for the FAB provider. No public Airflow ingress is configured; do not enable unauthenticated all-admin access. The chart's default user-creation job is disabled.
 
 The five Airflow runtime secret manifest paths are included in Kustomize. Inclusion does not validate their names, keys, values, encryption, or presence in the cluster. Review those separately through the approved secret process without exposing their contents.
 
@@ -38,7 +38,24 @@ GRANT USAGE ON SEQUENCE public.events_id_seq, public.hotspots_id_seq, public.hot
 
 Inspect effective privileges, including `PUBLIC` and role memberships. Do not grant table ownership, schema creation, deletion, or blanket future-object privileges without a separate requirement. Verify inserts and updates against a disposable migrated database with the scraper identity; sequence names and grants may need adjustment if the actual schema differs.
 
-Airflow's API server has no configured ingress, but an internal service can still be reachable by other workloads. Restrict network access and Kubernetes permissions, select and validate an Airflow 3-compatible authentication manager and credential provisioning, and test the private access path before use. The disabled create-user job does not itself configure authentication.
+## Airflow administrator bootstrap
+
+The chart defaults to FAB authentication and a ClusterIP API service, while the release disables the chart's create-user job. Do not enable that job with its defaults: its arguments include a default password. ClusterIP is reachable from within the cluster, and port-forwarding is not authentication. Review network controls and restrict Kubernetes access to Secrets, pod execution, port-forwarding and logs before starting Airflow.
+
+For a one-time bootstrap after an explicitly approved release activation and successful metadata migration, an authorized operator can generate a strong unique password in 1Password and save it there. Do not put it in a Kubernetes manifest, a shell command, an environment variable, a terminal recording, or logs. This manual procedure uses the password manager as the credential store; it does not create a Kubernetes Secret or an automated user-provisioning job.
+
+1. In a non-production environment, verify the pinned provider's `airflow users create --help` and confirm that omitting both `--password` and `--use-random-password` prompts twice without echoing. The upstream FAB CLI uses an interactive password prompt, but this exact image and runtime have not been tested for bootstrap.
+2. Verify the migration job completed, the API server is ready, the effective `core.auth_manager` is FAB, and the API service is ClusterIP with no public ingress. Review any image environment overrides and FAB configuration, including anonymous access; do not print secret-bearing configuration.
+3. From a trusted interactive terminal, replace the non-secret identity fields below with the intended administrator's details and run the command. Enter the password from 1Password at both prompts; do not paste it into the command line. The operator needs `pods/exec` permission and access to the API server container.
+
+   ```sh
+   kubectl -n ambitie-op-kot exec -it deploy/airflow-api-server -c api-server -- airflow users create --username ADMIN_USERNAME --firstname FIRST_NAME --lastname LAST_NAME --role Admin --email ADMIN_EMAIL
+   ```
+
+4. Confirm the command succeeded and check the account and role without displaying credentials. If the account already exists, do not assume the supplied password was applied: verify ownership and use the provider's interactive `users reset-password` procedure only with authorization.
+5. Bind the port-forward to localhost only: `kubectl -n ambitie-op-kot port-forward --address 127.0.0.1 service/airflow-api-server 8080:8080`. Verify an unauthenticated browser cannot access administrative resources, then sign in and confirm the intended role. Test wrong-password denial too. Close the forward after use. This HTTP connection is local to the operator's machine; protect the workstation and Kubernetes connection and do not forward on a shared interface.
+
+The chart's migration hook runs before its optional user-creation hook, but deployment, bootstrap, authentication, and scraper execution remain unvalidated against this image and cluster. Interactive terminal or session recording, compromised workstation, Kubernetes exec access, or permissive network policy can expose the system; the absence of a public ingress is not a substitute for these controls.
 
 ## Private registry secret
 
@@ -51,10 +68,10 @@ Use the repository's SOPS + Age process: with the authorized Age key available a
 ## Activation order
 
 1. Review the full rendered manifests, secret references, registry access, capacity, and storage. Validate the chart with its pinned version and custom values in a non-production environment.
-2. Apply prerequisites only through the approved Flux process after reviewing the already configured API replica and the impact on any running workload. Confirm both database clusters are ready and connectivity is correct. Keep the Airflow release suspended.
+2. Before reconciling the unsuspended Airflow release, confirm prerequisites through the approved Flux process after reviewing the already configured API replica and the impact on any running workload. Confirm both database clusters are ready and connectivity is correct.
 3. Back up the application database, then execute a uniquely named one-off job based on the migration template with suspension removed. Confirm `alembic upgrade head` succeeded against the intended database before enabling DAGs. A completed Kubernetes Job is not rerun by changing its image; create a new uniquely named migration job for each release. Avoid Flux reconciling a temporary unsuspension of the template. Provision and verify the scraper role and grants separately after migration.
 4. Confirm the already configured API replica, `/health`, and application behavior internally before exposing traffic.
-5. Resume the Helm release in Git. The chart's metadata migration hook runs during installation or upgrade; inspect its result and verify the components and both DAGs. DAGs are configured paused at creation: explicitly unpause only after application migration and scraper permissions are verified. Existing DAG pause state is stored in metadata and is not reset by this setting.
+5. After reviewing the authentication bootstrap and network controls, apply the reviewed GitOps change only when explicitly approved. The Airflow release is configured to reconcile; the chart's metadata migration hook runs during installation or upgrade. Inspect its result, bootstrap the administrator as above, and verify authentication, components and both DAGs. DAGs are configured paused at creation: explicitly unpause only after application migration and scraper permissions are verified. Existing DAG pause state is stored in metadata and is not reset by this setting.
 6. Configure the existing Cloudflare tunnel's public hostname `api.jongondernemend.be` to reach the cluster nginx ingress, preserving the hostname; verify DNS, TLS, and the route before switching live traffic. The manifests do not change the remotely managed tunnel.
 7. Set the Vercel frontend's `NEXT_PUBLIC_API_URL` to `https://api.jongondernemend.be`, redeploy the frontend, and verify browser requests and Clerk authentication. If `API_URL_INTERNAL` is configured, make sure it also points to a reachable production API. Only `https://jongondernemend.be` is allowed by the committed CORS configuration; add other verified origins explicitly if needed.
 

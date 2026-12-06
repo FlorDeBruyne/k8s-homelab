@@ -5,7 +5,7 @@ metadata:
   namespace: ambitie-op-kot
 spec:
   interval: 30m
-  suspend: true
+  suspend: false
   chart:
     spec:
       chart: airflow
