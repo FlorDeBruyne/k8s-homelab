@@ -17,7 +17,9 @@ spec:
   values:
     airflowVersion: "3.3.2"
     defaultAirflowRepository: ghcr.io/supavit-bv/ambitie-op-kot-airflow
-    defaultAirflowTag: required
+    defaultAirflowDigest: sha256:e975ad442fba5752ebe46f81798aa923e69aa8e9b99417749dc663df8f1e6be1
+    imagePullSecrets:
+      - name: ambitie-op-kot-ghcr
     executor: LocalExecutor
     workers:
       persistence:

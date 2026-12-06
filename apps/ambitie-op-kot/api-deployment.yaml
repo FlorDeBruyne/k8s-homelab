@@ -13,9 +13,11 @@ spec:
       labels:
         app: ambitie-op-kot-api
     spec:
+      imagePullSecrets:
+        - name: ambitie-op-kot-ghcr
       containers:
         - name: api
-          image: ghcr.io/supavit-bv/ambitie-op-kot-backend:required
+          image: ghcr.io/supavit-bv/ambitie-op-kot-backend@sha256:ae389f96a53e1bdc1b9a2a76edab4c30e260e48b892b2efecd7294befd160582
           ports:
             - containerPort: 8000
           readinessProbe:
