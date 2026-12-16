@@ -20,6 +20,11 @@ spec:
         - name: frontend
           image: ghcr.io/flordebruyne/open-wearables-frontend:latest
           imagePullPolicy: Always
+          env:
+            - name: API_URL
+              value: http://backend-service.open-wearables.svc.cluster.local:8000
+            - name: VITE_API_URL
+              value: https://api.ai-fitness-coach.be
           ports:
             - containerPort: 3000
               name: frontend
