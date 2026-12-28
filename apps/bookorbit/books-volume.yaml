@@ -1,0 +1,71 @@
+# One NAS export (/mnt/nas01/files/books, NOT marked read-only on the NAS),
+# mounted two ways:
+#  - bookorbit-books: read-only, for BookOrbit. Upstream supports network
+#    libraries only read-only, with "Read-only library" enabled on the library.
+#  - bookorbit-books-archive: read-write, used only by the archiver CronJob
+#    (archiver.yaml) that moves finished downloads from local storage to the NAS.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: bookorbit-books
+spec:
+  capacity:
+    storage: 500Gi
+  accessModes:
+    - ReadOnlyMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
+    - ro
+    - nolock
+  nfs:
+    server: 192.168.100.208
+    path: /mnt/nas01/files/books
+    readOnly: true
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bookorbit-books
+  namespace: bookorbit
+spec:
+  accessModes:
+    - ReadOnlyMany
+  storageClassName: ""
+  volumeName: bookorbit-books
+  resources:
+    requests:
+      storage: 500Gi
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: bookorbit-books-archive
+spec:
+  capacity:
+    storage: 500Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
+    - nolock
+  nfs:
+    server: 192.168.100.208
+    path: /mnt/nas01/files/books
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bookorbit-books-archive
+  namespace: bookorbit
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: bookorbit-books-archive
+  resources:
+    requests:
+      storage: 500Gi

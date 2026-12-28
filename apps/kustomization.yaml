@@ -7,3 +7,4 @@ resources:
   - image-generation-pipeline/
   - localizer/
   - ambitie-op-kot/
+  - bookorbit/

@@ -1,0 +1,62 @@
+# Moves finished books from the local landing zone to the NAS once a day at 03:00.
+# rsync --remove-source-files deletes a local file only after it was copied
+# successfully, and only files untouched for 10+ minutes are picked up so
+# in-progress downloads are never moved. If the NAS is unreachable the pod
+# fails to mount, nothing is deleted and the next run retries.
+# The landing volume is ReadWriteOnce, so the job must run on the same node as
+# the BookOrbit pod.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: bookorbit-archiver
+  namespace: bookorbit
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Europe/Brussels
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3000
+      template:
+        spec:
+          restartPolicy: Never
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app: bookorbit
+          containers:
+            - name: archiver
+              image: alpine:3.20
+              command: ["sh", "-ec"]
+              args:
+                - |
+                  apk add --no-cache rsync >/dev/null
+                  cd /incoming
+                  find . -type f -mmin +10 -print0 \
+                    | rsync -rlt --no-perms --no-owner --no-group --from0 \
+                        --files-from=- --remove-source-files /incoming/ /books/
+                  find /incoming -mindepth 1 -type d -empty -mmin +10 -delete
+              volumeMounts:
+                - name: incoming
+                  mountPath: /incoming
+                - name: books
+                  mountPath: /books
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          volumes:
+            - name: incoming
+              persistentVolumeClaim:
+                claimName: bookorbit-incoming
+            - name: books
+              persistentVolumeClaim:
+                claimName: bookorbit-books-archive
