@@ -1,0 +1,23 @@
+# BookOrbit
+
+Self-hosted ebook/audiobook library ([bookorbit/bookorbit](https://github.com/bookorbit/bookorbit)), reachable internally at `http://bookorbit.homelab.local` (namespace `bookorbit`). The image is pinned to `v3.14.0`; bump it in `apps/bookorbit/deployment.yaml`.
+
+## Storage decisions
+
+- **Books**: the NAS (`192.168.100.208:/mnt/nas01/files/books`) is the permanent home. BookOrbit mounts it read-only, because upstream supports network libraries only that way, so enable **Read-only library** on the NAS library.
+- **New books** (Book Radar, Library Dock, uploads) land on a 20Gi local Longhorn volume mounted at `/incoming`. The `bookorbit-archiver` CronJob runs daily at 03:00 (Brussels) and moves files untouched for 10+ minutes to the NAS with `rsync --remove-source-files`. A local file is deleted only after a successful copy. If the NAS is down the job fails, nothing is lost, and the next nightly run tries again. The job is pinned to the BookOrbit pod's node because the volume is ReadWriteOnce.
+- Use two libraries: `/books` (NAS, read-only) and `/incoming` (local, writable, where new books are filed). Books show up in `/books` after the next scan once moved.
+- **Postgres**: `pgvector/pgvector:pg18-trixie` StatefulSet on a 10Gi Longhorn volume. Upstream requires the database on local storage and needs the `pgvector`, `pg_trgm` and `uuid-ossp` extensions, so the NAS Postgres was not used.
+- **/data** (covers, caches): 5Gi Longhorn volume. Writable, so it must not be on NFS.
+- RustFS/S3 is not used: BookOrbit has no object-storage support.
+
+## Before first sync
+
+1. On the NAS, create the dataset/folder `/mnt/nas01/files/books` and export it over NFS to `192.168.100.128/28` (same as the existing exports). Do **not** tick Read-only on the share: the archiver needs to write, and BookOrbit's read-only mount is enforced on the cluster side. Set Mapall User to `root`. The pod stays in `ContainerCreating` until the export exists.
+2. Add `bookorbit.homelab.local` to your DNS/hosts, pointing at the ingress.
+3. Open the URL and finish setup with `SETUP_BOOTSTRAP_TOKEN`: `sops -d apps/bookorbit/secrets.sops.yaml`.
+4. Create a library at `/books` and turn on **Read-only library**. Create a second library at `/incoming` (writable) for new books and point Book Radar at it.
+
+## Optional
+
+Keys such as `AI_ENCRYPTION_KEY` or `EMAIL_ENCRYPTION_KEY` are not set. Add them to `bookorbit-secrets` and the deployment when you enable those features. For a public hostname, add an ingress rule and Cloudflare Tunnel route, and update `APP_URL`.

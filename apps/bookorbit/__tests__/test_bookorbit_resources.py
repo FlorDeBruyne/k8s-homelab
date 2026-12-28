@@ -1,0 +1,84 @@
+import json
+import subprocess
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def render():
+    rendered = subprocess.run(
+        ["kubectl", "kustomize", "apps"], cwd=ROOT, check=True, capture_output=True, text=True
+    )
+    converted = subprocess.run(
+        ["ruby", "-ryaml", "-rjson", "-e", "puts JSON.generate(YAML.load_stream(STDIN.read))"],
+        input=rendered.stdout, check=True, capture_output=True, text=True,
+    )
+    return json.loads(converted.stdout)
+
+
+class BookOrbitResourcesTest(unittest.TestCase):
+    def setUp(self):
+        self.resources = [r for r in render() if r.get("metadata", {}).get("namespace") == "bookorbit"]
+
+    def find(self, kind, name):
+        return next(r for r in self.resources if r["kind"] == kind and r["metadata"]["name"] == name)
+
+    def test_given_flux_apps_when_rendered_then_library_is_read_only_nfs_on_the_nas(self):
+        volumes = [
+            r for r in render() if r["kind"] == "PersistentVolume" and r["metadata"]["name"] == "bookorbit-books"
+        ]
+        self.assertEqual(len(volumes), 1)
+        spec = volumes[0]["spec"]
+        self.assertEqual(spec["nfs"]["server"], "192.168.100.208")
+        self.assertTrue(spec["nfs"]["readOnly"])
+        self.assertEqual(spec["accessModes"], ["ReadOnlyMany"])
+
+        pod = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]
+        mount = next(m for m in pod["containers"][0]["volumeMounts"] if m["mountPath"] == "/books")
+        self.assertTrue(mount["readOnly"])
+
+    def test_given_flux_apps_when_rendered_then_database_and_app_data_are_on_longhorn(self):
+        postgres = self.find("StatefulSet", "bookorbit-postgres")
+        claim = postgres["spec"]["volumeClaimTemplates"][0]["spec"]
+        self.assertEqual(claim["storageClassName"], "longhorn")
+        self.assertIn("pgvector", postgres["spec"]["template"]["spec"]["containers"][0]["image"])
+        self.assertEqual(self.find("PersistentVolumeClaim", "bookorbit-data")["spec"]["storageClassName"], "longhorn")
+
+    def test_given_flux_apps_when_rendered_then_secrets_come_from_the_encrypted_secret(self):
+        env = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]["containers"][0]["env"]
+        by_name = {e["name"]: e for e in env}
+        for name in ("POSTGRES_PASSWORD", "JWT_SECRET", "SETUP_BOOTSTRAP_TOKEN"):
+            self.assertEqual(by_name[name]["valueFrom"]["secretKeyRef"]["name"], "bookorbit-secrets")
+
+    def test_given_flux_apps_when_rendered_then_ingress_routes_to_the_app(self):
+        rules = self.find("Ingress", "bookorbit")["spec"]["rules"]
+        backend = rules[0]["http"]["paths"][0]["backend"]["service"]
+        self.assertEqual(rules[0]["host"], "bookorbit.homelab.local")
+        self.assertEqual(backend, {"name": "bookorbit", "port": {"number": 3000}})
+
+    def test_given_flux_apps_when_rendered_then_archiver_moves_local_books_to_the_nas(self):
+        job = self.find("CronJob", "bookorbit-archiver")["spec"]
+        pod = job["jobTemplate"]["spec"]["template"]["spec"]
+        script = " ".join(pod["containers"][0]["args"])
+        self.assertIn("--remove-source-files", script)
+        self.assertEqual(job["concurrencyPolicy"], "Forbid")
+        self.assertEqual((job["schedule"], job["timeZone"]), ("0 3 * * *", "Europe/Brussels"))
+        affinity = pod["affinity"]["podAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][0]
+        self.assertEqual(affinity["labelSelector"]["matchLabels"], {"app": "bookorbit"})
+        claims = {v["name"]: v["persistentVolumeClaim"]["claimName"] for v in pod["volumes"]}
+        self.assertEqual(claims, {"incoming": "bookorbit-incoming", "books": "bookorbit-books-archive"})
+
+        archive = next(
+            r for r in render() if r["kind"] == "PersistentVolume" and r["metadata"]["name"] == "bookorbit-books-archive"
+        )
+        self.assertFalse(archive["spec"]["nfs"].get("readOnly", False))
+        self.assertEqual(archive["spec"]["nfs"]["path"], "/mnt/nas01/files/books")
+
+        app = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]
+        self.assertIn("/incoming", [m["mountPath"] for m in app["containers"][0]["volumeMounts"]])
+
+
+if __name__ == "__main__":
+    unittest.main()

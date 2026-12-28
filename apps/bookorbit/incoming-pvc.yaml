@@ -1,0 +1,14 @@
+# Local, writable landing zone for new books (Book Radar, Library Dock).
+# The archiver CronJob moves finished files from here to the NAS.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bookorbit-incoming
+  namespace: bookorbit
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 20Gi
