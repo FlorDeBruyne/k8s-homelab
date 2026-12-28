@@ -1,6 +1,6 @@
 # BookOrbit
 
-Self-hosted ebook/audiobook library ([bookorbit/bookorbit](https://github.com/bookorbit/bookorbit)), reachable internally at `http://bookorbit.homelab.local` (namespace `bookorbit`). The image is pinned to `v3.14.0`; bump it in `apps/bookorbit/deployment.yaml`.
+Self-hosted ebook/audiobook library ([bookorbit/bookorbit](https://github.com/bookorbit/bookorbit)), reachable internally at `http://bookorbit.homelab.local` (namespace `bookorbit`). The image is pinned to `3.14.0` (GHCR tags have no `v` prefix, unlike the GitHub release names); bump it in `apps/bookorbit/deployment.yaml`.
 
 ## Storage decisions
 

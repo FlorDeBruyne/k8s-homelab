@@ -52,6 +52,10 @@ class BookOrbitResourcesTest(unittest.TestCase):
         for name in ("POSTGRES_PASSWORD", "JWT_SECRET", "SETUP_BOOTSTRAP_TOKEN"):
             self.assertEqual(by_name[name]["valueFrom"]["secretKeyRef"]["name"], "bookorbit-secrets")
 
+    def test_given_flux_apps_when_rendered_then_app_image_uses_ghcr_tag_without_v_prefix(self):
+        image = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]["containers"][0]["image"]
+        self.assertRegex(image, r"^ghcr\.io/bookorbit/bookorbit:\d+\.\d+\.\d+$")
+
     def test_given_flux_apps_when_rendered_then_ingress_routes_to_the_app(self):
         rules = self.find("Ingress", "bookorbit")["spec"]["rules"]
         backend = rules[0]["http"]["paths"][0]["backend"]["service"]
