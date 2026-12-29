@@ -85,6 +85,12 @@ class BookOrbitResourcesTest(unittest.TestCase):
         self.assertIn("HostHeaderValidation=false", script)
         self.assertIn("SecureCookie=false", script)
 
+    def test_given_flux_apps_when_rendered_then_incoming_volume_is_made_writable_for_the_app_user(self):
+        pod = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]
+        init = pod["initContainers"][0]
+        self.assertEqual(init["command"], ["chown", "1000:1000", "/incoming"])
+        self.assertEqual([m["name"] for m in init["volumeMounts"]], ["incoming"])
+
     def test_given_flux_apps_when_rendered_then_request_encryption_key_comes_from_its_own_secret(self):
         env = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]["containers"][0]["env"]
         key = next(e for e in env if e["name"] == "BOOK_REQUEST_ENCRYPTION_KEY")

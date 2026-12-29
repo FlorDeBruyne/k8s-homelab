@@ -22,6 +22,8 @@ Self-hosted ebook/audiobook library ([bookorbit/bookorbit](https://github.com/bo
 
 Keys such as `AI_ENCRYPTION_KEY` or `EMAIL_ENCRYPTION_KEY` are not set. Add them to `bookorbit-secrets` and the deployment when you enable those features. For a public hostname, add an ingress rule and Cloudflare Tunnel route, and update `APP_URL`.
 
+The `/incoming` volume is root-owned when first created, and BookOrbit (UID 1000) only fixes ownership under `/data`, so filing into the `Incoming` library failed with `EACCES`. The init container `fix-incoming-permissions` makes it owned by 1000:1000 on every start.
+
 ## Book Radar (requests and downloads)
 
 BookOrbit only orchestrates: it searches indexers and hands downloads to a client.
