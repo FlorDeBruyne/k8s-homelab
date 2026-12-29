@@ -61,6 +61,26 @@ class BookOrbitResourcesTest(unittest.TestCase):
         app_url = next(e["value"] for e in env if e["name"] == "APP_URL")
         self.assertEqual(app_url, "http://bookorbit.homelab.local:30080")
 
+    def test_given_flux_apps_when_rendered_then_book_radar_download_client_shares_downloads_with_the_app(self):
+        pod = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]
+        containers = {c["name"]: c for c in pod["containers"]}
+        self.assertEqual(set(containers), {"bookorbit", "qbittorrent"})
+        for name in ("bookorbit", "qbittorrent"):
+            mounts = {m["mountPath"]: m["name"] for m in containers[name]["volumeMounts"]}
+            self.assertEqual(mounts["/downloads"], "downloads")
+        self.assertEqual(self.find("PersistentVolumeClaim", "bookorbit-downloads")["spec"]["storageClassName"], "longhorn")
+        self.assertRegex(containers["qbittorrent"]["image"], r":\d+\.\d+\.\d+$")
+
+    def test_given_flux_apps_when_rendered_then_request_encryption_key_comes_from_its_own_secret(self):
+        env = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]["containers"][0]["env"]
+        key = next(e for e in env if e["name"] == "BOOK_REQUEST_ENCRYPTION_KEY")
+        self.assertEqual(key["valueFrom"]["secretKeyRef"]["name"], "bookorbit-request-key")
+
+    def test_given_flux_apps_when_rendered_then_prowlarr_is_pinned_and_reachable_in_namespace(self):
+        image = self.find("Deployment", "prowlarr")["spec"]["template"]["spec"]["containers"][0]["image"]
+        self.assertRegex(image, r"^ghcr\.io/linuxserver/prowlarr:\d+\.\d+\.\d+$")
+        self.assertEqual(self.find("Service", "prowlarr")["spec"]["ports"][0]["port"], 9696)
+
     def test_given_flux_apps_when_rendered_then_ingress_routes_to_the_app(self):
         rules = self.find("Ingress", "bookorbit")["spec"]["rules"]
         backend = rules[0]["http"]["paths"][0]["backend"]["service"]

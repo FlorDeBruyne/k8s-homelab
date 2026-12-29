@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: bookorbit-request-key
+    namespace: bookorbit
+type: Opaque
+stringData:
+    BOOK_REQUEST_ENCRYPTION_KEY: ENC[AES256_GCM,data:X1pDKJyDcdV0UKmDQl/+SE66iGlNmiFr1yIwswBuh9P9Mpy1MP1YLqfI0bq6/lGgFrpaiON7uQMQ1nt7BruCug==,iv:5DLkZcezpK8SKrEzYB8TYL4/HYfZmD/TtStns3DVXK8=,tag:iPsJD5DTGHljIAteWWKYtg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBNZ2hMd3AzVWNUeW85bUNN
+            c3c1QlVFdFZBNWxnNk9udnY4Q25tNXZyNWtzCnYwaTZsNTg3K3V4TWhnTjljdWxU
+            b2ZuU05VY3ZYenFXMjBUSmdZWU5iYlEKLS0tIHFtTjJwTDFTZVBLZ1IwWm4yZ2Q4
+            K055ZHl5RTRxN0FoaHFWK2l0Nm9WWWsKve3zpYwSVX5xNdDfFhyEmw8L0jyqgSvn
+            TeilxU0NeKA2RHpkRiczxIhASGJK4SSYZnlctBXaDFr3Asm8bRpTrw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mth59q66qy6rz92u4x4jfhngrq0m8t4sy9xtmrhjs3c8c3n2p3ws93qfq0
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-29T00:51:32Z"
+    mac: ENC[AES256_GCM,data:eFwkx0h4JesLzpR6xul3aBXqhHdLpaZb0ggc9nklKpZqy+9HjtQx2SKSFUzDV+9PFMfVCxbhuHvzR/kcNAy6NEaKSZjeeaUQ0fRrFmU79eQFmi0QTuDkWlKpZMEwO+maQ0QZ+oeG5Ba2WIh8UxWK7z3WqtqzvWY+UMPNGFcQyhU=,iv:2P+imrhAMzvLC4VavRQ6mjgeucc75gn5G/5yRJAkdVs=,tag:HWvHCo9weftX9PEleBODmg==,type:str]
+    version: 3.13.3

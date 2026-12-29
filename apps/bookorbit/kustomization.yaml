@@ -8,6 +8,10 @@ resources:
   - data-pvc.yaml
   - incoming-pvc.yaml
   - archiver.yaml
+  - book-request-key.sops.yaml
+  - downloads-pvc.yaml
+  - qbittorrent-service.yaml
+  - prowlarr.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml

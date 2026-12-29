@@ -1,0 +1,33 @@
+# Web UI of the qBittorrent sidecar (same pod as BookOrbit). BookOrbit itself
+# reaches it on localhost:8080; this Service and ingress are for you.
+apiVersion: v1
+kind: Service
+metadata:
+  name: bookorbit-qbittorrent
+  namespace: bookorbit
+spec:
+  selector:
+    app: bookorbit
+  ports:
+    - name: webui
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bookorbit-qbittorrent
+  namespace: bookorbit
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: qbittorrent.homelab.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bookorbit-qbittorrent
+                port:
+                  number: 8080
