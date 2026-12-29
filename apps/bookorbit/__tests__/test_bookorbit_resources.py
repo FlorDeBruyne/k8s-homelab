@@ -56,6 +56,11 @@ class BookOrbitResourcesTest(unittest.TestCase):
         image = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]["containers"][0]["image"]
         self.assertRegex(image, r"^ghcr\.io/bookorbit/bookorbit:\d+\.\d+\.\d+$")
 
+    def test_given_flux_apps_when_rendered_then_app_url_includes_the_ingress_nodeport(self):
+        env = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]["containers"][0]["env"]
+        app_url = next(e["value"] for e in env if e["name"] == "APP_URL")
+        self.assertEqual(app_url, "http://bookorbit.homelab.local:30080")
+
     def test_given_flux_apps_when_rendered_then_ingress_routes_to_the_app(self):
         rules = self.find("Ingress", "bookorbit")["spec"]["rules"]
         backend = rules[0]["http"]["paths"][0]["backend"]["service"]
