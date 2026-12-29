@@ -101,6 +101,11 @@ class BookOrbitResourcesTest(unittest.TestCase):
         self.assertRegex(image, r"^ghcr\.io/linuxserver/prowlarr:\d+\.\d+\.\d+$")
         self.assertEqual(self.find("Service", "prowlarr")["spec"]["ports"][0]["port"], 9696)
 
+    def test_given_flux_apps_when_rendered_then_ingress_buffers_are_large_enough_for_kobo_sync_headers(self):
+        annotations = self.find("Ingress", "bookorbit")["metadata"]["annotations"]
+        self.assertEqual(annotations["nginx.ingress.kubernetes.io/proxy-buffer-size"], "128k")
+        self.assertEqual(annotations["nginx.ingress.kubernetes.io/proxy-buffers-number"], "4")
+
     def test_given_flux_apps_when_rendered_then_ingress_routes_to_the_app(self):
         rules = self.find("Ingress", "bookorbit")["spec"]["rules"]
         backend = rules[0]["http"]["paths"][0]["backend"]["service"]
