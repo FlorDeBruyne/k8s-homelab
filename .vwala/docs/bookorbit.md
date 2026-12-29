@@ -21,3 +21,19 @@ Self-hosted ebook/audiobook library ([bookorbit/bookorbit](https://github.com/bo
 ## Optional
 
 Keys such as `AI_ENCRYPTION_KEY` or `EMAIL_ENCRYPTION_KEY` are not set. Add them to `bookorbit-secrets` and the deployment when you enable those features. For a public hostname, add an ingress rule and Cloudflare Tunnel route, and update `APP_URL`.
+
+## Book Radar (requests and downloads)
+
+BookOrbit only orchestrates: it searches indexers and hands downloads to a client.
+
+- **qBittorrent** runs as a sidecar container in the BookOrbit pod (`http://qbittorrent.homelab.local:30080`). It shares the 50Gi `/downloads` volume with BookOrbit; that volume is ReadWriteOnce, which is why both share a pod. BookOrbit reaches it at `localhost:8080`, and no path mapping is needed.
+- **Prowlarr** is a separate deployment (`http://prowlarr.homelab.local:30080`, in-cluster `http://prowlarr:9696`).
+- `BOOK_REQUEST_ENCRYPTION_KEY` (secret `bookorbit-request-key`) is required before BookOrbit can save indexer or download-client credentials. Keep a copy of the key: losing it makes saved credentials unreadable.
+- **No indexers are configured and no VPN is set up.** You choose and add indexers in Prowlarr. Only download content you have the right to. A torrent client without a VPN exposes your home IP to the swarm; adding a VPN sidecar (for example gluetun) needs your provider's details.
+
+### Set up after deploy
+
+1. Add Pi-hole records for `qbittorrent.homelab.local` and `prowlarr.homelab.local` (same IP as BookOrbit).
+2. qBittorrent: get the temporary admin password from `kubectl -n bookorbit logs deploy/bookorbit -c qbittorrent`, log in, and set a real password. Set the default save path to `/downloads`.
+3. Prowlarr: create the login on first visit, then add your indexers.
+4. BookOrbit: in Settings add Prowlarr (`http://prowlarr:9696` plus its API key) and qBittorrent (`http://localhost:8080`, your credentials). Point filing at the `/incoming` library.
