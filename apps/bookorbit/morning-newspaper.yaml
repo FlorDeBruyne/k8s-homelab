@@ -33,7 +33,7 @@ spec:
                       app: bookorbit
           containers:
             - name: morning-newspaper
-              image: ghcr.io/flordebruyne/morning-newspaper:sha-5686e4b9a2cfdb0a9c6f30c3c5e32b31f89276f0
+              image: ghcr.io/flordebruyne/morning-newspaper:sha-86a678cce8858922a34a23822bf0cd4ae82f1f64
               imagePullPolicy: Always
               command: ["/bin/sh", "-ec"]
               args:
