@@ -10,3 +10,23 @@ spec:
     - name: http
       port: 3000
       targetPort: 3000
+---
+# Direct NodePort for Kobo (and browser) access, bypassing the ingress.
+# A Kobo leaves the port out of its Host header and the ingress adds
+# X-Forwarded-Port: 80, so BookOrbit built download URLs without the port
+# (http://bookorbit.homelab.local/...) and the Kobo's downloads never arrived.
+# Without forwarded headers BookOrbit falls back to APP_URL, which names this port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: bookorbit-direct
+  namespace: bookorbit
+spec:
+  type: NodePort
+  selector:
+    app: bookorbit
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+      nodePort: 30300

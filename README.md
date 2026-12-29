@@ -113,7 +113,7 @@ SOPS will decrypt, open your `$EDITOR`, and re-encrypt on save. Never commit une
 |--------------------|-----------------------------------------------|
 | Longhorn UI        | http://longhorn.homelab.local:30080           |
 | Grafana            | http://grafana.homelab.local:30080            |
-| BookOrbit          | http://bookorbit.homelab.local:30080          |
+| BookOrbit          | http://bookorbit.homelab.local:30300          |
 | Open Wearables UI  | http://open-wearables.homelab.local:30080     |
 | Open Wearables API | http://api.open-wearables.homelab.local:30080 |
 | Flower (Celery)    | http://flower.open-wearables.homelab.local:30080 |
