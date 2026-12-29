@@ -1,6 +1,6 @@
 # BookOrbit
 
-Self-hosted ebook/audiobook library ([bookorbit/bookorbit](https://github.com/bookorbit/bookorbit)), reachable internally at `http://bookorbit.homelab.local:30080` (ingress NodePort; `APP_URL` must match exactly, including the port) (namespace `bookorbit`). The image is pinned to `3.14.0` (GHCR tags have no `v` prefix, unlike the GitHub release names); bump it in `apps/bookorbit/deployment.yaml`.
+Self-hosted ebook/audiobook library ([bookorbit/bookorbit](https://github.com/bookorbit/bookorbit)), reachable internally at `http://bookorbit.homelab.local:30300` (direct NodePort `bookorbit-direct`; `APP_URL` must match exactly, including the port) (namespace `bookorbit`). The image is pinned to `3.14.0` (GHCR tags have no `v` prefix, unlike the GitHub release names); bump it in `apps/bookorbit/deployment.yaml`.
 
 ## Storage decisions
 
@@ -25,6 +25,8 @@ Keys such as `AI_ENCRYPTION_KEY` or `EMAIL_ENCRYPTION_KEY` are not set. Add them
 The `/incoming` volume is root-owned when first created, and BookOrbit (UID 1000) only fixes ownership under `/data`, so filing into the `Incoming` library failed with `EACCES`. The init container `fix-incoming-permissions` makes it owned by 1000:1000 on every start.
 
 Kobo library sync answers with a large response header, so the BookOrbit ingress sets `proxy-buffer-size: 128k`; the default makes nginx return 502 (`upstream sent too big header`) and the Kobo shows "Sync Failed". If the Kobo still fails, look for that line in the ingress-nginx controller log.
+
+**Kobo downloads need the direct NodePort (`:30300`), not the ingress.** A Kobo leaves the port out of its `Host` header, and ingress-nginx adds `X-Forwarded-Port: 80`, so BookOrbit built download URLs as `http://bookorbit.homelab.local/...` (port 80, where nothing listens): the Kobo synced the library fine but the file download stalled and never reached the ingress. Via the `bookorbit-direct` Service there are no forwarded headers, so BookOrbit falls back to `APP_URL` (`http://bookorbit.homelab.local:30300`). Put that origin, plus `/api/v1/kobo/<token>`, in the Kobo's `api_endpoint`, and use it in the browser too. The ingress rule for BookOrbit is still there but not used for Kobo.
 
 ## Book Radar (requests and downloads)
 

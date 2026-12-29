@@ -56,10 +56,10 @@ class BookOrbitResourcesTest(unittest.TestCase):
         image = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]["containers"][0]["image"]
         self.assertRegex(image, r"^ghcr\.io/bookorbit/bookorbit:\d+\.\d+\.\d+$")
 
-    def test_given_flux_apps_when_rendered_then_app_url_includes_the_ingress_nodeport(self):
+    def test_given_flux_apps_when_rendered_then_app_url_names_the_direct_nodeport(self):
         env = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]["containers"][0]["env"]
         app_url = next(e["value"] for e in env if e["name"] == "APP_URL")
-        self.assertEqual(app_url, "http://bookorbit.homelab.local:30080")
+        self.assertEqual(app_url, "http://bookorbit.homelab.local:30300")
 
     def test_given_flux_apps_when_rendered_then_book_radar_download_client_shares_downloads_with_the_app(self):
         pod = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]
@@ -105,6 +105,13 @@ class BookOrbitResourcesTest(unittest.TestCase):
         annotations = self.find("Ingress", "bookorbit")["metadata"]["annotations"]
         self.assertEqual(annotations["nginx.ingress.kubernetes.io/proxy-buffer-size"], "128k")
         self.assertEqual(annotations["nginx.ingress.kubernetes.io/proxy-buffers-number"], "4")
+
+    def test_given_flux_apps_when_rendered_then_direct_nodeport_matches_the_app_url_port(self):
+        service = self.find("Service", "bookorbit-direct")["spec"]
+        self.assertEqual(service["type"], "NodePort")
+        self.assertEqual(service["selector"], {"app": "bookorbit"})
+        self.assertEqual(service["ports"][0]["nodePort"], 30300)
+        self.assertEqual(service["ports"][0]["targetPort"], 3000)
 
     def test_given_flux_apps_when_rendered_then_ingress_routes_to_the_app(self):
         rules = self.find("Ingress", "bookorbit")["spec"]["rules"]
