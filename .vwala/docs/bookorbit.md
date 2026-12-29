@@ -24,6 +24,8 @@ Keys such as `AI_ENCRYPTION_KEY` or `EMAIL_ENCRYPTION_KEY` are not set. Add them
 
 The `/incoming` volume is root-owned when first created, and BookOrbit (UID 1000) only fixes ownership under `/data`, so filing into the `Incoming` library failed with `EACCES`. The init container `fix-incoming-permissions` makes it owned by 1000:1000 on every start.
 
+Kobo library sync answers with a large response header, so the BookOrbit ingress sets `proxy-buffer-size: 128k`; the default makes nginx return 502 (`upstream sent too big header`) and the Kobo shows "Sync Failed". If the Kobo still fails, look for that line in the ingress-nginx controller log.
+
 ## Book Radar (requests and downloads)
 
 BookOrbit only orchestrates: it searches indexers and hands downloads to a client.
