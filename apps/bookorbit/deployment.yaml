@@ -122,6 +122,9 @@ spec:
               mountPath: /downloads
             - name: qbittorrent-config
               mountPath: /config
+            - name: qbittorrent-init
+              mountPath: /custom-cont-init.d
+              readOnly: true
           resources:
             requests:
               cpu: 100m
@@ -139,6 +142,10 @@ spec:
         - name: qbittorrent-config
           persistentVolumeClaim:
             claimName: bookorbit-qbittorrent-config
+        - name: qbittorrent-init
+          configMap:
+            name: bookorbit-qbittorrent-init
+            defaultMode: 0755
         - name: books
           persistentVolumeClaim:
             claimName: bookorbit-books

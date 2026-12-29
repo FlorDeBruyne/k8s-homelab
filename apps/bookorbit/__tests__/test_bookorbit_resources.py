@@ -71,6 +71,20 @@ class BookOrbitResourcesTest(unittest.TestCase):
         self.assertEqual(self.find("PersistentVolumeClaim", "bookorbit-downloads")["spec"]["storageClassName"], "longhorn")
         self.assertRegex(containers["qbittorrent"]["image"], r":\d+\.\d+\.\d+$")
 
+    def test_given_flux_apps_when_rendered_then_qbittorrent_runs_its_webui_init_script_for_the_ingress(self):
+        pod = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]
+        qbit = next(c for c in pod["containers"] if c["name"] == "qbittorrent")
+        mount = next(m for m in qbit["volumeMounts"] if m["mountPath"] == "/custom-cont-init.d")
+        volume = next(v for v in pod["volumes"] if v["name"] == mount["name"])
+        self.assertEqual(volume["configMap"]["defaultMode"], 0o755)
+        configmap = next(
+            r for r in self.resources
+            if r["kind"] == "ConfigMap" and r["metadata"]["name"] == volume["configMap"]["name"]
+        )
+        script = configmap["data"]["10-webui.sh"]
+        self.assertIn("HostHeaderValidation=false", script)
+        self.assertIn("SecureCookie=false", script)
+
     def test_given_flux_apps_when_rendered_then_request_encryption_key_comes_from_its_own_secret(self):
         env = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]["containers"][0]["env"]
         key = next(e for e in env if e["name"] == "BOOK_REQUEST_ENCRYPTION_KEY")

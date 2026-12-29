@@ -31,6 +31,8 @@ BookOrbit only orchestrates: it searches indexers and hands downloads to a clien
 - `BOOK_REQUEST_ENCRYPTION_KEY` (secret `bookorbit-request-key`) is required before BookOrbit can save indexer or download-client credentials. Keep a copy of the key: losing it makes saved credentials unreadable.
 - **No indexers are configured and no VPN is set up.** You choose and add indexers in Prowlarr. Only download content you have the right to. A torrent client without a VPN exposes your home IP to the swarm; adding a VPN sidecar (for example gluetun) needs your provider's details.
 
+qBittorrent's WebUI answers `401 Unauthorized` behind the NodePort ingress, because it compares the Host header's port (30080) with its own (8080). A ConfigMap init script (`qbittorrent-webui.sh`, run by the image's `custom-cont-init.d`) sets `HostHeaderValidation=false` and `SecureCookie=false` (the site is plain http) on every start. CSRF protection stays on.
+
 ### Set up after deploy
 
 1. Add Pi-hole records for `qbittorrent.homelab.local` and `prowlarr.homelab.local` (same IP as BookOrbit).
