@@ -17,6 +17,22 @@ spec:
       labels:
         app: bookorbit
     spec:
+      # BookOrbit runs as UID 1000 but only fixes ownership under /data, and a
+      # fresh Longhorn volume is root-owned: without this, filing into the
+      # /incoming library fails with EACCES.
+      initContainers:
+        - name: fix-incoming-permissions
+          image: busybox:1.37
+          command: ["chown", "1000:1000", "/incoming"]
+          volumeMounts:
+            - name: incoming
+              mountPath: /incoming
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              memory: 32Mi
       containers:
         - name: bookorbit
           image: ghcr.io/bookorbit/bookorbit:3.14.0
