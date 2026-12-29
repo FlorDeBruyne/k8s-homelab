@@ -118,7 +118,7 @@ class BookOrbitResourcesTest(unittest.TestCase):
         script = " ".join(pod["containers"][0]["args"])
         self.assertIn("--remove-source-files", script)
         self.assertEqual(job["concurrencyPolicy"], "Forbid")
-        self.assertEqual((job["schedule"], job["timeZone"]), ("0 3 * * *", "Europe/Brussels"))
+        self.assertEqual((job["schedule"], job["timeZone"]), ("0 * * * *", "Europe/Brussels"))
         affinity = pod["affinity"]["podAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][0]
         self.assertEqual(affinity["labelSelector"]["matchLabels"], {"app": "bookorbit"})
         claims = {v["name"]: v["persistentVolumeClaim"]["claimName"] for v in pod["volumes"]}
