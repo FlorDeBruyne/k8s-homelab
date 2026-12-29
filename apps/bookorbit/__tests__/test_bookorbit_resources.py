@@ -1,5 +1,7 @@
 import json
+import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -24,6 +26,22 @@ class BookOrbitResourcesTest(unittest.TestCase):
 
     def find(self, kind, name):
         return next(r for r in self.resources if r["kind"] == kind and r["metadata"]["name"] == name)
+
+    def run_archiver(self, incoming):
+        commands = incoming.parent / "commands"
+        commands.mkdir()
+        for name, script in {"apk": "exit 0", "rsync": "cat"}.items():
+            path = commands / name
+            path.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+            path.chmod(0o755)
+        job = self.find("CronJob", "bookorbit-archiver")["spec"]["jobTemplate"]["spec"]
+        container, = job["template"]["spec"]["containers"]
+        arguments = [argument.replace("/incoming", str(incoming)) for argument in container["args"]]
+        return subprocess.run(
+            [*container["command"], *arguments],
+            env=os.environ | {"PATH": f"{commands}:{os.environ['PATH']}"},
+            check=True, capture_output=True,
+        ).stdout
 
     def test_given_flux_apps_when_rendered_then_library_is_read_only_nfs_on_the_nas(self):
         volumes = [
@@ -119,6 +137,69 @@ class BookOrbitResourcesTest(unittest.TestCase):
         self.assertEqual(rules[0]["host"], "bookorbit.homelab.local")
         self.assertEqual(backend, {"name": "bookorbit", "port": {"number": 3000}})
 
+    def test_given_flux_apps_when_rendered_then_morning_newspaper_is_a_suspended_job_on_the_incoming_volume(self):
+        cronjob = next(
+            (r for r in self.resources if r["kind"] == "CronJob" and r["metadata"]["name"] == "morning-newspaper"),
+            None,
+        )
+
+        self.assertIsNotNone(cronjob, "The BookOrbit Kustomization must install the newspaper pilot template")
+        schedule = cronjob["spec"]
+        self.assertEqual((schedule["schedule"], schedule["timeZone"]), ("0 6 * * *", "Europe/Brussels"))
+        self.assertTrue(schedule["suspend"])
+        self.assertEqual(schedule["concurrencyPolicy"], "Forbid")
+        job = schedule["jobTemplate"]["spec"]
+        self.assertEqual(job["backoffLimit"], 1)
+        self.assertGreater(job["activeDeadlineSeconds"], 0)
+        pod = job["template"]["spec"]
+        self.assertEqual(pod["restartPolicy"], "Never")
+        self.assertIs(pod["automountServiceAccountToken"], False)
+        self.assertEqual(pod["imagePullSecrets"], [{"name": "morning-newspaper-ghcr"}])
+        secret = self.find("Secret", "morning-newspaper-ghcr")
+        self.assertEqual(secret["type"], "kubernetes.io/dockerconfigjson")
+        affinity = pod["affinity"]["podAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"][0]
+        self.assertEqual(affinity["topologyKey"], "kubernetes.io/hostname")
+        self.assertEqual(affinity["labelSelector"]["matchLabels"], {"app": "bookorbit"})
+        security = pod["securityContext"]
+        self.assertEqual((security["runAsUser"], security["runAsGroup"]), (1000, 1000))
+        self.assertTrue(security["runAsNonRoot"])
+        self.assertEqual(security["seccompProfile"]["type"], "RuntimeDefault")
+
+        container, = pod["containers"]
+        self.assertRegex(container["image"], r"^ghcr\.io/flordebruyne/morning-newspaper:sha-[0-9a-f]{40}$")
+        self.assertEqual(container["imagePullPolicy"], "Always")
+        self.assertTrue(container["securityContext"]["readOnlyRootFilesystem"])
+        self.assertIs(container["securityContext"]["allowPrivilegeEscalation"], False)
+        self.assertEqual(container["securityContext"]["capabilities"]["drop"], ["ALL"])
+        mount, = container["volumeMounts"]
+        self.assertEqual(mount["mountPath"], "/incoming")
+        self.assertFalse(mount.get("readOnly", False))
+        volume, = pod["volumes"]
+        self.assertEqual(volume["name"], mount["name"])
+        self.assertEqual(volume["persistentVolumeClaim"]["claimName"], "bookorbit-incoming")
+
+    def test_given_an_empty_incoming_volume_when_the_pilot_runs_then_it_writes_a_book_in_its_own_edition_folder(self):
+        working_directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        incoming = working_directory / "incoming"
+        incoming.mkdir()
+        newspaper = working_directory / "morning-newspaper"
+        newspaper.write_text('#!/bin/sh -e\nprintf "%s\\n" "$1"\ntouch "$2"\n', encoding="utf-8")
+        newspaper.chmod(0o755)
+        job = self.find("CronJob", "morning-newspaper")["spec"]["jobTemplate"]["spec"]
+        container, = job["template"]["spec"]["containers"]
+        command = container.get("command")
+
+        self.assertTrue(command, "The job must create the edition folder and run the newspaper CLI")
+        result = subprocess.run(
+            [*command, *(argument.replace("/incoming", str(incoming)) for argument in container["args"])],
+            env=os.environ | {"PATH": f"{working_directory}:{os.environ['PATH']}"},
+            check=True, capture_output=True, text=True,
+        )
+
+        self.assertEqual(result.stdout.strip(), "/app/examples/cluster-test.json")
+        output = incoming / "morning-newspaper/cluster-test-2000-01-15/Morning-newspaper-cluster-test.epub"
+        self.assertTrue(output.is_file())
+
     def test_given_flux_apps_when_rendered_then_archiver_moves_local_books_to_the_nas(self):
         job = self.find("CronJob", "bookorbit-archiver")["spec"]
         pod = job["jobTemplate"]["spec"]["template"]["spec"]
@@ -139,6 +220,34 @@ class BookOrbitResourcesTest(unittest.TestCase):
 
         app = self.find("Deployment", "bookorbit")["spec"]["template"]["spec"]
         self.assertIn("/incoming", [m["mountPath"] for m in app["containers"][0]["volumeMounts"]])
+
+    def test_given_old_incoming_books_when_archiving_then_only_the_newspaper_subtree_is_excluded(self):
+        incoming = Path(self.enterContext(tempfile.TemporaryDirectory())) / "incoming"
+        pilot = incoming / "morning-newspaper/cluster-test-2000-01-15/Morning-newspaper-cluster-test.epub"
+        normal = incoming / "morning-newspaper-backup/morning-newspaper/Another book.epub"
+        for book in (pilot, normal):
+            book.parent.mkdir(parents=True)
+            book.touch()
+            os.utime(book, (0, 0))
+
+        selected = self.run_archiver(incoming)
+
+        self.assertEqual(selected, b"./morning-newspaper-backup/morning-newspaper/Another book.epub\0")
+
+    def test_given_old_empty_folders_when_cleaning_up_then_only_the_newspaper_subtree_is_preserved(self):
+        for protected in ("morning-newspaper", "morning-newspaper/cluster-test-2000-01-15"):
+            with self.subTest(protected=protected), tempfile.TemporaryDirectory() as directory:
+                incoming = Path(directory) / "incoming"
+                pilot = incoming / protected
+                normal = incoming / "morning-newspaper-backup/morning-newspaper"
+                for folder in (pilot, normal):
+                    folder.mkdir(parents=True)
+                    os.utime(folder, (0, 0))
+
+                self.run_archiver(incoming)
+
+                self.assertTrue(pilot.is_dir())
+                self.assertFalse(normal.exists())
 
 
 if __name__ == "__main__":

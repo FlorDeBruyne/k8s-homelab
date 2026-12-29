@@ -38,10 +38,12 @@ spec:
                 - |
                   apk add --no-cache rsync >/dev/null
                   cd /incoming
-                  find . -type f -mmin +10 -print0 \
+                  newspaper=./morning-newspaper
+                  find . -path "$newspaper" -prune -o -type f -mmin +10 -print0 \
                     | rsync -rlt --no-perms --no-owner --no-group --from0 \
                         --files-from=- --remove-source-files /incoming/ /books/
-                  find /incoming -mindepth 1 -type d -empty -mmin +10 -delete
+                  find . -mindepth 1 ! -path "$newspaper" ! -path "$newspaper/*" \
+                    -type d -empty -mmin +10 -delete
               volumeMounts:
                 - name: incoming
                   mountPath: /incoming

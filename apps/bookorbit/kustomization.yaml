@@ -13,6 +13,8 @@ resources:
   - data-pvc.yaml
   - incoming-pvc.yaml
   - archiver.yaml
+  - morning-newspaper-ghcr.sops.yaml
+  - morning-newspaper.yaml
   - book-request-key.sops.yaml
   - downloads-pvc.yaml
   - qbittorrent-service.yaml
