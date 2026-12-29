@@ -11,6 +11,18 @@ Self-hosted ebook/audiobook library ([bookorbit/bookorbit](https://github.com/bo
 - **/data** (covers, caches): 5Gi Longhorn volume. Writable, so it must not be on NFS.
 - RustFS/S3 is not used: BookOrbit has no object-storage support.
 
+## Morning newspaper pilot
+
+The [Morning newspaper app](https://github.com/FlorDeBruyne/morning-newspaper) lives in its own repo. Its Kubernetes CronJob is in this repo and is suspended at `06:00 Europe/Brussels`. The app currently builds a synthetic edition for testing the cluster-to-BookOrbit handoff.
+
+Run the pilot on demand:
+
+```bash
+kubectl -n bookorbit create job --from=cronjob/morning-newspaper morning-newspaper-test-$(date +%s)
+```
+
+The job writes into `/incoming/morning-newspaper/`, with a separate folder per edition. BookOrbit's Incoming library watches this path. The hourly archiver skips this subtree so the same issue stays in the library where it was imported. For Kobo delivery, use a Smart Scope with **Title → contains → Morning newspaper** and **Sync to Kobo** enabled.
+
 ## Before first sync
 
 1. On the NAS, create the dataset/folder `/mnt/nas01/files/books` and export it over NFS to `192.168.100.128/28` (same as the existing exports). Do **not** tick Read-only on the share: the archiver needs to write, and BookOrbit's read-only mount is enforced on the cluster side. Set Mapall User to `root`. The pod stays in `ContainerCreating` until the export exists.

@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: morning-newspaper-ghcr
+    namespace: bookorbit
+type: kubernetes.io/dockerconfigjson
+stringData:
+    .dockerconfigjson: ENC[AES256_GCM,data:z5OUfUh31gQy2hvmUox967g3IJV8G+qqfON4dqMVZglZveyPKui0waYW8Hclvvg10VWmf47InRYL0mlV77lqmSz21y2twmv+tIbO5O8UMuZjDZvV/UcvjSFsNA/eVaVZfbm0IKqD8ppD,iv:cP+McmWRTGXGm9iQRSoIItmT7ohrbbXROb6iVGnHMxM=,tag:cHj4sI8BTUnitpY2L4hHDg==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB0ZytkUG15MHVYUmY4RHJG
+            QkR2WUN0UnJhOFVLZEVhc3htaXVBa3BBcW1rCkZrUFdib0dxb0dSZ20zb3FtR2Nh
+            Q0dTTGFoUkJjcENkVU5WVHlVaUZGdUUKLS0tIFRGcEZGb0pZRUFWa2JuWmljVytB
+            TUVTSnFNcVF5eDgxSVJ4eWc0emFIRzgKhVfI+4Gj/J2Bq9kpD/oKu/3o0ayEgb1R
+            ihbgEh0N8bMDB/aRj85Lg3MdXCzPWKWxdLfqDoigS1J7iMIhqI6jtg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1mth59q66qy6rz92u4x4jfhngrq0m8t4sy9xtmrhjs3c8c3n2p3ws93qfq0
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-29T19:57:31Z"
+    mac: ENC[AES256_GCM,data:6x9occPh4sMlY9X1xQ0/+4/34Tfo2A1B0nxIk7iu1wXCcv9v+cI+0BYeDsc538O1DWkGSNUzFDZibvMmBJLY40ON7YV5wRuBUAfMMK7pM874TKnVtTqDXbzhT/39FpCsAczAq51fZkGNo5cUyIFXUwfORUH0HsjiGVwkJ/IEwwE=,iv:8FW5S5Sa10XOOEQYNKObIsAHXWqs6FclfnVBS2JHcFk=,tag:YFoh6JUZh97HEaTcH5Uhyg==,type:str]
+    version: 3.13.3

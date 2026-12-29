@@ -1,0 +1,55 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: morning-newspaper
+  namespace: bookorbit
+spec:
+  schedule: "0 6 * * *"
+  timeZone: Europe/Brussels
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: morning-newspaper-ghcr
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app: bookorbit
+          containers:
+            - name: morning-newspaper
+              image: ghcr.io/flordebruyne/morning-newspaper:sha-d4b0d594c38a18c9ae64ad79b6b94fca3e6e26c8
+              imagePullPolicy: Always
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  edition_directory=/incoming/morning-newspaper/cluster-test-2000-01-15
+                  mkdir -p "$edition_directory"
+                  exec morning-newspaper /app/examples/cluster-test.json "$edition_directory/Morning-newspaper-cluster-test.epub"
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: incoming
+                  mountPath: /incoming
+          volumes:
+            - name: incoming
+              persistentVolumeClaim:
+                claimName: bookorbit-incoming
