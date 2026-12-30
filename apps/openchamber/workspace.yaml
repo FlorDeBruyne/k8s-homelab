@@ -1,0 +1,123 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openchamber-workspace
+  namespace: openchamber
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 30Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openchamber
+  namespace: openchamber
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: openchamber
+  template:
+    metadata:
+      labels:
+        app: openchamber
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      # The image keeps its server binaries in the home directory. Mount
+      # only the state directories there, owned by the OpenChamber user.
+      initContainers:
+        - name: prepare-home
+          image: &image ghcr.io/openchamber/openchamber:2.12.1@sha256:1b8f5fd146ac1975e59de27015db399c8b888095a9f934023f8283fa488a6762
+          command: ["mkdir", "-p", "-m", "700", "/data/config", "/data/local", "/data/ssh", "/data/workspaces"]
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: openchamber
+          image: *image
+          securityContext: *restricted
+          env:
+            - name: OPENCHAMBER_UI_PASSWORD_FILE
+              value: /run/openchamber/password
+            - name: OPENCHAMBER_PORT
+              value: "3000"
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /api/system/info
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "/home/openchamber/openchamber-healthcheck.sh"]
+            initialDelaySeconds: 90
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "3"
+              memory: 6Gi
+          volumeMounts:
+            - name: ui-password
+              mountPath: /run/openchamber
+              readOnly: true
+            - name: data
+              mountPath: /home/openchamber/.config
+              subPath: config
+            - name: data
+              mountPath: /home/openchamber/.local
+              subPath: local
+            - name: data
+              mountPath: /home/openchamber/.ssh
+              subPath: ssh
+            - name: data
+              mountPath: /home/openchamber/workspaces
+              subPath: workspaces
+      volumes:
+        - name: ui-password
+          secret:
+            secretName: openchamber-ui
+            defaultMode: 0440
+        - name: data
+          persistentVolumeClaim:
+            claimName: openchamber-workspace
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openchamber
+  namespace: openchamber
+spec:
+  selector:
+    app: openchamber
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

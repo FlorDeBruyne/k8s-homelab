@@ -42,6 +42,7 @@ k8s-homelab/
 ├── monitoring/                 # Observability
 │   └── kube-prometheus-stack/  # Prometheus + Grafana
 └── apps/                       # Workloads
+    ├── openchamber/            # Private coding workspace (Tailscale + Private Relay)
     └── fitness-coach/          # AI fitness coaching platform
         ├── open-wearables/     # Wearable data platform (namespace: open-wearables)
         │   ├── postgres/       # PostgreSQL cluster via CloudNativePG
@@ -132,6 +133,42 @@ Internet → Cloudflare Edge → cloudflared pod → ingress-nginx → service
 The tunnel token is stored as a SOPS-encrypted secret (`cloudflared-secret`) and injected as `TUNNEL_TOKEN` into the cloudflared deployment. Tunnel routes are configured via the Cloudflare Zero Trust dashboard.
 
 ## Apps
+
+### OpenChamber
+
+Open `https://openchamber.<your-tailnet>.ts.net` on a device connected to
+Tailscale and sign in with the UI password. To find the current address:
+
+```bash
+kubectl -n openchamber exec deploy/openchamber-tailscale -- tailscale serve status
+```
+
+In the **cluster** web UI, open **Settings → Machines → Who can use this
+computer → Use this computer from a phone or another computer**. Select
+**Phone** for a QR code or **Another computer** for a pairing link. Choose
+**Anywhere** to enable Private Relay for use away from the tailnet. On
+desktop, paste the link in **Settings → Machines → Use another machine
+from here → Pairing link**. Treat links and QR codes as credentials.
+
+The cluster has its own provider logins, SSH key, sessions and repositories.
+Keep projects under `/home/openchamber/workspaces`. Longhorn persists that
+directory, `.config`, `.local` and `.ssh`. The workspace can reach public
+services and cluster DNS; private networks are excluded from its egress rules.
+The Tailscale proxy runs in a separate pod with its own state volume.
+
+On a new Tailscale volume or after device expiry, run the following in a
+private terminal and follow the sign-in link. Approve `openchamber` on the
+intended tailnet. Tailscale HTTPS certificates must be enabled.
+
+```bash
+kubectl -n openchamber exec deploy/openchamber-tailscale -- tailscale status
+```
+
+After rotating the password in `apps/openchamber/secrets.sops.yaml` and
+waiting for Flux to apply it, restart `deployment/openchamber` to reload
+the file. Revoke individual devices under **Who can use this computer**.
+Back up the workspace before deleting the namespace; namespace deletion
+also deletes the volume claims.
 
 ### Fitness Coach
 
