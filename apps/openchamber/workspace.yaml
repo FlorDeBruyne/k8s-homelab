@@ -53,6 +53,26 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+        - name: install-claude-code
+          image: *image
+          securityContext: *restricted
+          env:
+            - name: CLAUDE_VERSION
+              value: "2.1.352"
+          command: ["sh", "-ec"]
+          args:
+            - |
+              prefix="$HOME/.local/claude-code"
+              cli="$prefix/node_modules/.bin/claude"
+              if [ "$("$cli" --version 2>/dev/null || true)" != "$CLAUDE_VERSION (Claude Code)" ]; then
+                npm install --prefix "$prefix" --no-audit --no-fund --save-exact \
+                  "@anthropic-ai/claude-code@$CLAUDE_VERSION"
+                "$cli" --version
+              fi
+          volumeMounts:
+            - name: data
+              mountPath: /home/openchamber/.local
+              subPath: local
       containers:
         - name: openchamber
           image: *image
@@ -62,6 +82,10 @@ spec:
               value: /run/openchamber/password
             - name: OPENCHAMBER_PORT
               value: "3000"
+            - name: CLAUDE_CONFIG_DIR
+              value: /home/openchamber/.config/claude
+            - name: PATH
+              value: /home/openchamber/.local/claude-code/node_modules/.bin:/home/openchamber/.npm-global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bun-node-fallback-bin
           ports:
             - name: http
               containerPort: 3000

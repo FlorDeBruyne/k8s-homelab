@@ -156,6 +156,12 @@ directory, `.config`, `.local` and `.ssh`. The workspace can reach public
 services and cluster DNS; private networks are excluded from its egress rules.
 The Tailscale proxy runs in a separate pod with its own state volume.
 
+For a Claude subscription, select **Claude Agent** under **Settings →
+Providers**. Run `claude auth login --claudeai` in the homelab terminal
+when a new login is needed. The CLI lives under `.local/claude-code` and
+its profile under `.config/claude` on the workspace volume. Keep both
+the login and any one-time codes out of Git.
+
 On a new Tailscale volume or after device expiry, run the following in a
 private terminal and follow the sign-in link. Approve `openchamber` on the
 intended tailnet. Tailscale HTTPS certificates must be enabled.
